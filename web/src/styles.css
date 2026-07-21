@@ -1,0 +1,341 @@
+:root {
+  color: #15221b;
+  background: #f2efe5;
+  font-family: "Avenir Next", "Trebuchet MS", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --ink: #15221b;
+  --muted: #617066;
+  --paper: #fffaf0;
+  --paper-strong: #fffdf7;
+  --accent: #ff6b35;
+  --accent-deep: #bd3d18;
+  --green: #1f6f4a;
+  --line: rgba(21, 34, 27, 0.14);
+  --shadow: 0 24px 70px rgba(43, 30, 12, 0.18);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(circle at top left, rgba(255, 107, 53, 0.24), transparent 32rem),
+    radial-gradient(circle at bottom right, rgba(31, 111, 74, 0.2), transparent 36rem),
+    linear-gradient(135deg, #f6ecd5 0%, #eef1dd 48%, #f9dccd 100%);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  border: 0;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+a {
+  color: inherit;
+}
+
+.page-shell {
+  width: min(1120px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 56px 0;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(340px, 1fr);
+  gap: 28px;
+  align-items: stretch;
+}
+
+.hero__copy,
+.shortener-card,
+.recent-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 250, 240, 0.82);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+}
+
+.hero__copy {
+  display: grid;
+  align-content: end;
+  min-height: 470px;
+  padding: 40px;
+  background:
+    linear-gradient(rgba(21, 34, 27, 0), rgba(21, 34, 27, 0.1)),
+    repeating-linear-gradient(135deg, rgba(31, 111, 74, 0.08) 0 2px, transparent 2px 18px),
+    rgba(255, 250, 240, 0.88);
+}
+
+.hero__copy::after {
+  position: absolute;
+  top: 28px;
+  right: 28px;
+  width: 118px;
+  height: 118px;
+  border: 22px solid rgba(255, 107, 53, 0.38);
+  border-radius: 999px;
+  content: "";
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  color: var(--accent-deep);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+h1,
+h2 {
+  margin: 0;
+  color: var(--ink);
+  line-height: 0.96;
+}
+
+h1 {
+  max-width: 680px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(3.2rem, 8vw, 6.9rem);
+  letter-spacing: 0;
+}
+
+h2 {
+  font-size: clamp(2rem, 4vw, 3.8rem);
+  letter-spacing: 0;
+}
+
+.hero__lede {
+  max-width: 620px;
+  margin: 24px 0 0;
+  color: var(--muted);
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+  line-height: 1.65;
+}
+
+.shortener-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+  padding: 34px;
+}
+
+.shortener-card::before {
+  position: absolute;
+  inset: 18px 18px auto auto;
+  width: 88px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--green);
+  box-shadow: -34px 22px 0 rgba(255, 107, 53, 0.48);
+  content: "";
+}
+
+.shortener-form {
+  position: relative;
+  z-index: 1;
+}
+
+.shortener-form label {
+  display: block;
+  margin-bottom: 12px;
+  font-weight: 800;
+}
+
+.input-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper-strong);
+}
+
+.input-row input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 8px;
+  outline: 0;
+  padding: 16px 14px;
+  background: transparent;
+  color: var(--ink);
+}
+
+.input-row input::placeholder {
+  color: rgba(97, 112, 102, 0.65);
+}
+
+.input-row button,
+.result-panel button,
+.recent-link button {
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fffaf0;
+  font-weight: 800;
+  transition:
+    transform 160ms ease,
+    background 160ms ease;
+}
+
+.input-row button {
+  padding: 0 22px;
+}
+
+.input-row button:hover,
+.result-panel button:hover,
+.recent-link button:hover {
+  background: var(--accent-deep);
+  transform: translateY(-1px);
+}
+
+.status {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.status--error {
+  border: 1px solid rgba(189, 61, 24, 0.24);
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: rgba(255, 107, 53, 0.12);
+  color: var(--accent-deep);
+  font-weight: 700;
+}
+
+.result-panel {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 10px;
+  border: 1px solid rgba(31, 111, 74, 0.22);
+  border-radius: 8px;
+  padding: 18px;
+  background: rgba(31, 111, 74, 0.09);
+}
+
+.result-panel span {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.result-panel a {
+  overflow-wrap: anywhere;
+  color: var(--green);
+  font-size: 1.2rem;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.result-panel button {
+  justify-self: start;
+  padding: 12px 18px;
+}
+
+.recent-panel {
+  margin-top: 28px;
+  padding: 32px;
+}
+
+.recent-list {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent-link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 18px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+  background: rgba(255, 253, 247, 0.74);
+}
+
+.recent-link a {
+  color: var(--green);
+  font-weight: 900;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.recent-link p {
+  max-width: 760px;
+  margin: 6px 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-link button {
+  padding: 11px 16px;
+}
+
+@media (max-width: 840px) {
+  .page-shell {
+    width: min(100% - 24px, 680px);
+    padding: 24px 0;
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .hero__copy {
+    min-height: 360px;
+    padding: 30px;
+  }
+
+  .shortener-card,
+  .recent-panel {
+    padding: 22px;
+    border-radius: 8px;
+  }
+}
+
+@media (max-width: 580px) {
+  .input-row,
+  .recent-link {
+    grid-template-columns: 1fr;
+  }
+
+  .input-row button,
+  .recent-link button {
+    min-height: 48px;
+  }
+
+  .recent-link p {
+    white-space: normal;
+  }
+}

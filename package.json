@@ -1,0 +1,17 @@
+{
+  "name": "linkweb",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "npm --prefix server run dev",
+    "dev:web": "npm --prefix web run dev",
+    "start": "npm --prefix server start",
+    "test": "npm --prefix server test && node --test tests/integration/*.test.js",
+    "build": "npm --prefix web run build"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

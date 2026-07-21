@@ -1,101 +1,69 @@
-# URL Shortener
+# LinkWeb URL Shortener
 
-A full-stack URL shortener built with **Express** on the backend and **React.js** on the frontend. The app lets users create shortened links, manage them, and redirect visitors from the short URL to the original destination.
+A full-stack URL shortener built with **Express** and **React**. The backend creates short links and redirects visitors, while the Vite frontend provides a responsive interface for creating, copying, and reviewing recent links.
 
 ## Features
 
-- Create short links from long URLs
-- Redirect users from short links to original URLs
-- Copy shortened links quickly
-- Basic form validation and error handling
-- Separate Express API and React client
-
-## Tech Stack
-
-- **Frontend:** React.js
-- **Backend:** Express.js
-- **Runtime:** Node.js
-- **Storage:** Configure with your preferred database or in-memory store
+- Shorten valid `http` and `https` URLs
+- Redirect short codes to their original URLs
+- View the latest created links
+- Copy short links from the UI
+- JSON API responses shaped as `{ "data": ... }` or `{ "error": ... }`
+- Node built-in backend tests and skipped-by-default integration examples
 
 ## Project Structure
 
 ```text
 .
-├── client/        # React app
-├── server/        # Express API
+├── server/                  # Express API and in-memory link store
+│   ├── src/server.js
+│   ├── src/store.js
+│   └── test/app.test.js
+├── web/                     # Vite + React frontend
+│   └── src/
+├── docs/                    # Test and integration notes
+├── tests/integration/       # Black-box integration examples
+├── package.json             # Root convenience scripts
+├── AGENTS.md                # Contributor guidance
 └── Readme.md
 ```
 
-> If your project uses different folder names, update this section to match the repo.
-
 ## Getting Started
 
-### Prerequisites
-
-- Node.js 18+ recommended
-- npm or yarn
-
-### Installation
-
-Clone the repository and install dependencies for both client and server.
+Install dependencies for both apps:
 
 ```bash
-cd server
-npm install
-
-cd ../client
-npm install
+npm install --prefix server
+npm install --prefix web
 ```
 
-### Environment Variables
-
-Create a `.env` file for the backend if your app uses environment variables.
-
-Example:
-
-```env
-PORT=5000
-BASE_URL=http://localhost:5000
-```
-
-If you use a database, add the required connection variables as well.
-
-## Running the App
-
-### Start the backend
+Run the full development stack from the repository root:
 
 ```bash
-cd server
-npm start
+npm run dev
 ```
 
-### Start the frontend
+The API runs on `http://localhost:3000`. The React app runs on Vite's default dev server, usually `http://localhost:5173`, and proxies API and short-code requests to the backend.
 
-```bash
-cd client
-npm start
-```
+## Commands
 
-If your project uses a single command to run both apps, you can replace the commands above with your preferred workflow.
+- `npm run dev` - starts the Express API and Vite frontend together
+- `npm run dev:server` - starts the backend with `node --watch`
+- `npm run dev:web` - starts only the Vite frontend
+- `npm start` - starts the Express API
+- `npm test` - runs backend unit tests and skipped integration examples
+- `npm run build` - builds the frontend for production
 
-## Usage
+## API
 
-1. Open the React app in your browser.
-2. Paste a long URL into the form.
-3. Generate a shortened link.
-4. Copy and share the short link.
-5. Visiting the short link redirects to the original URL.
-
-## API Example
-
-A typical API request might look like this:
+Create a short link:
 
 ```http
 POST /api/shorten
 Content-Type: application/json
 
 {
-  "originalUrl": "https://example.com/some/very/long/link"
+  "originalUrl": "https://example.com/articles/intro?ref=readme"
 }
 ```
 
@@ -103,15 +71,28 @@ Example response:
 
 ```json
 {
-  "shortUrl": "http://localhost:5000/abc123"
+  "data": {
+    "originalUrl": "https://example.com/articles/intro?ref=readme",
+    "code": "abc123Z",
+    "shortPath": "/abc123Z",
+    "shortUrl": "http://localhost:3000/abc123Z"
+  }
 }
 ```
 
-## Notes
+Other endpoints:
 
-- Add your real API routes here if they differ from the example above.
-- Document database setup, redirects, analytics, or custom features as needed.
+- `GET /api/links` - returns recent links
+- `GET /:code` - redirects to the original URL
+- `GET /health` - returns API health status
 
-## License
+## Configuration
 
-Add your preferred license here.
+Optional backend environment variables:
+
+```env
+PORT=3000
+BASE_URL=http://localhost:3000
+```
+
+The current storage is in-memory, so links reset when the server restarts.
