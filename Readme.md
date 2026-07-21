@@ -83,6 +83,7 @@ Example response:
 Other endpoints:
 
 - `GET /api/links` - returns recent links
+- `DELETE /api/links/:code` - deletes a short link
 - `GET /:code` - redirects to the original URL
 - `GET /health` - returns API health status
 

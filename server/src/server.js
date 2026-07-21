@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
-import { addLink, findLinkByCode, getRecentLinks, hasCode } from "./store.js";
+import { addLink, deleteLinkByCode, findLinkByCode, getRecentLinks, hasCode } from "./store.js";
 
 const CODE_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const CODE_LENGTH = 7;
@@ -43,6 +43,16 @@ export function createApp() {
 
   app.get("/api/links", (req, res) => {
     res.json({ data: getRecentLinks() });
+  });
+
+  app.delete("/api/links/:code", (req, res) => {
+    const link = deleteLinkByCode(req.params.code);
+
+    if (!link) {
+      return res.status(404).json({ error: "Short link not found" });
+    }
+
+    return res.json({ data: link });
   });
 
   app.get("/:code", (req, res) => {

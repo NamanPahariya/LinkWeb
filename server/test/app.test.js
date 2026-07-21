@@ -105,6 +105,40 @@ describe("LinkWeb API", () => {
     assert.equal(redirectResponse.headers.get("location"), "https://openai.com/");
   });
 
+  it("deletes an existing short link", async () => {
+    const shortenResponse = await fetch(`${baseUrl}/api/shorten`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ originalUrl: "https://example.com/delete-me" })
+    });
+    const { data } = await shortenResponse.json();
+
+    const deleteResponse = await fetch(`${baseUrl}/api/links/${data.code}`, {
+      method: "DELETE"
+    });
+    const deleteBody = await deleteResponse.json();
+
+    assert.equal(deleteResponse.status, 200);
+    assert.equal(deleteBody.data.code, data.code);
+    assert.equal(deleteBody.data.originalUrl, "https://example.com/delete-me");
+
+    const linksResponse = await fetch(`${baseUrl}/api/links`);
+    const linksBody = await linksResponse.json();
+    assert.deepEqual(linksBody.data, []);
+
+    const redirectResponse = await fetch(`${baseUrl}/${data.code}`);
+    assert.equal(redirectResponse.status, 404);
+  });
+
+  it("returns JSON errors when deleting an unknown short link", async () => {
+    const response = await fetch(`${baseUrl}/api/links/missing-code`, {
+      method: "DELETE"
+    });
+
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), { error: "Short link not found" });
+  });
+
   it("returns JSON errors for unknown short codes", async () => {
     const response = await fetch(`${baseUrl}/missing`);
 
