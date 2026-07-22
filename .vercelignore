@@ -1,0 +1,11 @@
+.env
+.env.local
+.env.development
+.env.development.local
+.env.production
+.env.production.local
+.env.test
+.env.test.local
+node_modules
+server/node_modules
+web/node_modules

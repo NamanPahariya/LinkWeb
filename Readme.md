@@ -15,7 +15,7 @@ A full-stack URL shortener built with **Express** and **React**. The backend cre
 
 ```text
 .
-├── server/                  # Express API and in-memory link store
+├── server/                  # Express API and Neon-backed link store
 │   ├── src/server.js
 │   ├── src/store.js
 │   └── test/app.test.js
@@ -37,6 +37,12 @@ npm install --prefix server
 npm install --prefix web
 ```
 
+Create a root `.env` file from `.env.example`, then initialize the database schema:
+
+```bash
+npm --prefix server run db:init
+```
+
 Run the full development stack from the repository root:
 
 ```bash
@@ -51,6 +57,7 @@ The API runs on `http://localhost:3000`. The React app runs on Vite's default de
 - `npm run dev:server` - starts the backend with `node --watch`
 - `npm run dev:web` - starts only the Vite frontend
 - `npm start` - starts the Express API
+- `npm --prefix server run db:init` - creates the Neon database schema
 - `npm test` - runs backend unit tests and skipped integration examples
 - `npm run build` - builds the frontend for production
 
@@ -89,11 +96,18 @@ Other endpoints:
 
 ## Configuration
 
-Optional backend environment variables:
+Required backend environment variables:
 
 ```env
+DATABASE_URL="postgresql://user:password@your-neon-hostname.neon.tech/neondb?sslmode=require&channel_binding=require"
 PORT=3000
 BASE_URL=http://localhost:3000
 ```
 
-The current storage is in-memory, so links reset when the server restarts.
+Optional test configuration:
+
+```env
+TEST_DATABASE_URL="postgresql://user:password@your-test-neon-hostname.neon.tech/neondb?sslmode=require&channel_binding=require"
+```
+
+The backend now requires Neon to start. If `DATABASE_URL` is missing or invalid, startup fails fast with a configuration error.

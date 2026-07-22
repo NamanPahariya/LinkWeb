@@ -1,12 +1,23 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
+import { initializeDatabase } from "../src/database.js";
+import { hasDatabaseUrl } from "../src/env.js";
 import { createApp } from "../src/server.js";
 import { resetStore } from "../src/store.js";
+
+const hasTestDatabase = hasDatabaseUrl({ preferTestUrl: true });
+const maybeDescribe = hasTestDatabase ? describe : describe.skip;
+const originalBaseUrl = process.env.BASE_URL;
 
 let server;
 let baseUrl;
 
 before(async () => {
+  if (!hasTestDatabase) {
+    return;
+  }
+
+  await initializeDatabase({ preferTestUrl: true });
   const app = createApp();
 
   await new Promise((resolve) => {
@@ -15,13 +26,27 @@ before(async () => {
 
   const { port } = server.address();
   baseUrl = `http://127.0.0.1:${port}`;
+  process.env.BASE_URL = baseUrl;
 });
 
 afterEach(() => {
-  resetStore();
+  if (!hasTestDatabase) {
+    return;
+  }
+
+  return resetStore();
 });
 
 after(async () => {
+  if (!server) {
+    if (originalBaseUrl === undefined) {
+      delete process.env.BASE_URL;
+    } else {
+      process.env.BASE_URL = originalBaseUrl;
+    }
+    return;
+  }
+
   await new Promise((resolve, reject) => {
     server.close((error) => {
       if (error) {
@@ -32,9 +57,15 @@ after(async () => {
       resolve();
     });
   });
+
+  if (originalBaseUrl === undefined) {
+    delete process.env.BASE_URL;
+  } else {
+    process.env.BASE_URL = originalBaseUrl;
+  }
 });
 
-describe("LinkWeb API", () => {
+maybeDescribe("LinkWeb API", () => {
   it("returns health status", async () => {
     const response = await fetch(`${baseUrl}/health`);
 
