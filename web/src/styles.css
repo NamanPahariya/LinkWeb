@@ -258,6 +258,26 @@ h2 {
   padding: 12px 18px;
 }
 
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.action-row--stacked {
+  justify-content: flex-end;
+}
+
+.button-secondary {
+  background: rgba(189, 61, 24, 0.12) !important;
+  color: var(--accent-deep) !important;
+  border: 1px solid rgba(189, 61, 24, 0.22);
+}
+
+.button-secondary:hover {
+  background: rgba(189, 61, 24, 0.18) !important;
+}
+
 .recent-panel {
   margin-top: 28px;
   padding: 32px;
@@ -330,8 +350,13 @@ h2 {
     grid-template-columns: 1fr;
   }
 
+  .action-row--stacked {
+    justify-content: stretch;
+  }
+
   .input-row button,
-  .recent-link button {
+  .recent-link button,
+  .action-row button {
     min-height: 48px;
   }
 
