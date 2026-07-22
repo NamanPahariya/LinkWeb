@@ -1,12 +1,23 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
+import { initializeDatabase } from "../src/database.js";
+import { hasDatabaseUrl } from "../src/env.js";
 import { createApp } from "../src/server.js";
 import { resetStore } from "../src/store.js";
+
+const hasTestDatabase = hasDatabaseUrl({ preferTestUrl: true });
+const maybeDescribe = hasTestDatabase ? describe : describe.skip;
+const originalBaseUrl = process.env.BASE_URL;
 
 let server;
 let baseUrl;
 
 before(async () => {
+  if (!hasTestDatabase) {
+    return;
+  }
+
+  await initializeDatabase({ preferTestUrl: true });
   const app = createApp();
 
   await new Promise((resolve) => {
@@ -15,13 +26,27 @@ before(async () => {
 
   const { port } = server.address();
   baseUrl = `http://127.0.0.1:${port}`;
+  process.env.BASE_URL = baseUrl;
 });
 
 afterEach(() => {
-  resetStore();
+  if (!hasTestDatabase) {
+    return;
+  }
+
+  return resetStore();
 });
 
 after(async () => {
+  if (!server) {
+    if (originalBaseUrl === undefined) {
+      delete process.env.BASE_URL;
+    } else {
+      process.env.BASE_URL = originalBaseUrl;
+    }
+    return;
+  }
+
   await new Promise((resolve, reject) => {
     server.close((error) => {
       if (error) {
@@ -32,9 +57,15 @@ after(async () => {
       resolve();
     });
   });
+
+  if (originalBaseUrl === undefined) {
+    delete process.env.BASE_URL;
+  } else {
+    process.env.BASE_URL = originalBaseUrl;
+  }
 });
 
-describe("LinkWeb API", () => {
+maybeDescribe("LinkWeb API", () => {
   it("returns health status", async () => {
     const response = await fetch(`${baseUrl}/health`);
 
@@ -103,6 +134,40 @@ describe("LinkWeb API", () => {
 
     assert.equal(redirectResponse.status, 302);
     assert.equal(redirectResponse.headers.get("location"), "https://openai.com/");
+  });
+
+  it("deletes an existing short link", async () => {
+    const shortenResponse = await fetch(`${baseUrl}/api/shorten`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ originalUrl: "https://example.com/delete-me" })
+    });
+    const { data } = await shortenResponse.json();
+
+    const deleteResponse = await fetch(`${baseUrl}/api/links/${data.code}`, {
+      method: "DELETE"
+    });
+    const deleteBody = await deleteResponse.json();
+
+    assert.equal(deleteResponse.status, 200);
+    assert.equal(deleteBody.data.code, data.code);
+    assert.equal(deleteBody.data.originalUrl, "https://example.com/delete-me");
+
+    const linksResponse = await fetch(`${baseUrl}/api/links`);
+    const linksBody = await linksResponse.json();
+    assert.deepEqual(linksBody.data, []);
+
+    const redirectResponse = await fetch(`${baseUrl}/${data.code}`);
+    assert.equal(redirectResponse.status, 404);
+  });
+
+  it("returns JSON errors when deleting an unknown short link", async () => {
+    const response = await fetch(`${baseUrl}/api/links/missing-code`, {
+      method: "DELETE"
+    });
+
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), { error: "Short link not found" });
   });
 
   it("returns JSON errors for unknown short codes", async () => {

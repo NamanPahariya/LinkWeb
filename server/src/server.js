@@ -2,7 +2,9 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
-import { addLink, findLinkByCode, getRecentLinks, hasCode } from "./store.js";
+import { checkDatabaseConnection, isUniqueViolation } from "./database.js";
+import { getDatabaseUrl } from "./env.js";
+import { addLink, deleteLinkByCode, findLinkByCode, getRecentLinks } from "./store.js";
 
 const CODE_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const CODE_LENGTH = 7;
@@ -18,7 +20,7 @@ export function createApp() {
     res.json({ data: { status: "ok" } });
   });
 
-  app.post("/api/shorten", (req, res) => {
+  app.post("/api/shorten", asyncHandler(async (req, res) => {
     const { originalUrl } = req.body ?? {};
 
     if (typeof originalUrl !== "string" || originalUrl.trim() === "") {
@@ -31,29 +33,38 @@ export function createApp() {
       return res.status(400).json({ error: "originalUrl must be a valid http or https URL" });
     }
 
-    const code = generateUniqueCode();
-    const link = addLink({
+    const link = await createShortLink({
       originalUrl: normalizedUrl,
-      code,
       baseUrl: getBaseUrl(req)
     });
 
     return res.status(201).json({ data: link });
-  });
+  }));
 
-  app.get("/api/links", (req, res) => {
-    res.json({ data: getRecentLinks() });
-  });
+  app.get("/api/links", asyncHandler(async (req, res) => {
+    const links = await getRecentLinks(20, getBaseUrl(req));
+    res.json({ data: links });
+  }));
 
-  app.get("/:code", (req, res) => {
-    const link = findLinkByCode(req.params.code);
+  app.delete("/api/links/:code", asyncHandler(async (req, res) => {
+    const link = await deleteLinkByCode(req.params.code, getBaseUrl(req));
+
+    if (!link) {
+      return res.status(404).json({ error: "Short link not found" });
+    }
+
+    return res.json({ data: link });
+  }));
+
+  app.get("/:code", asyncHandler(async (req, res) => {
+    const link = await findLinkByCode(req.params.code, getBaseUrl(req));
 
     if (!link) {
       return res.status(404).json({ error: "Short link not found" });
     }
 
     return res.redirect(302, link.originalUrl);
-  });
+  }));
 
   app.use((req, res) => {
     res.status(404).json({ error: "Not found" });
@@ -90,12 +101,18 @@ function normalizeUrl(value) {
   }
 }
 
-function generateUniqueCode() {
+async function createShortLink({ originalUrl, baseUrl }) {
   for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt += 1) {
     const code = generateCode();
 
-    if (!hasCode(code)) {
-      return code;
+    try {
+      return await addLink({ originalUrl, code, baseUrl });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        continue;
+      }
+
+      throw error;
     }
   }
 
@@ -116,11 +133,32 @@ function getBaseUrl(req) {
   return process.env.BASE_URL || `${req.protocol}://${req.get("host")}`;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+function asyncHandler(handler) {
+  return (req, res, next) => {
+    Promise.resolve(handler(req, res, next)).catch(next);
+  };
+}
+
+export async function startServer() {
+  getDatabaseUrl();
+  await checkDatabaseConnection();
+
   const PORT = process.env.PORT ?? 3000;
   const app = createApp();
 
-  app.listen(PORT, () => {
-    console.log(`LinkWeb server listening on port ${PORT}`);
+  return new Promise((resolve, reject) => {
+    const server = app.listen(PORT, () => {
+      console.log(`LinkWeb server listening on port ${PORT}`);
+      resolve(server);
+    });
+
+    server.on("error", reject);
+  });
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  startServer().catch((error) => {
+    console.error(`Failed to start server: ${error.message}`);
+    process.exitCode = 1;
   });
 }
