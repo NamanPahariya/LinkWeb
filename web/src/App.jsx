@@ -52,6 +52,7 @@ function App() {
   const [recentLinks, setRecentLinks] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingLinks, setIsLoadingLinks] = useState(true);
+  const [deletingCode, setDeletingCode] = useState("");
   const [error, setError] = useState("");
   const [copyState, setCopyState] = useState("Copy");
 
@@ -156,6 +157,34 @@ function App() {
     }
   }
 
+  async function handleDelete(code) {
+    if (!code) {
+      return;
+    }
+
+    setError("");
+    setDeletingCode(code);
+
+    try {
+      const response = await fetch(`/api/links/${code}`, {
+        method: "DELETE"
+      });
+      const payload = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const message = payload?.error || "Unable to delete that short link.";
+        throw new Error(message);
+      }
+
+      setRecentLinks((links) => links.filter((link) => link.code !== code));
+      setShortLink((currentLink) => (currentLink?.code === code ? null : currentLink));
+    } catch (deleteError) {
+      setError(getErrorMessage(deleteError));
+    } finally {
+      setDeletingCode("");
+    }
+  }
+
   return (
     <main className="page-shell">
       <section className="hero">
@@ -200,9 +229,19 @@ function App() {
               <a href={shortLink.shortUrl} target="_blank" rel="noreferrer">
                 {shortLink.shortUrl}
               </a>
-              <button type="button" onClick={() => copyShortLink(shortLink.shortUrl)}>
-                {copyState}
-              </button>
+              <div className="action-row">
+                <button type="button" onClick={() => copyShortLink(shortLink.shortUrl)}>
+                  {copyState}
+                </button>
+                <button
+                  type="button"
+                  className="button-secondary"
+                  onClick={() => handleDelete(shortLink.code)}
+                  disabled={deletingCode === shortLink.code}
+                >
+                  {deletingCode === shortLink.code ? "Deleting..." : "Delete"}
+                </button>
+              </div>
             </div>
           ) : (
             <p className="status">Create a link and it will appear here instantly.</p>
@@ -228,11 +267,21 @@ function App() {
                   </a>
                   <p>{link.longUrl || "Original URL unavailable"}</p>
                 </div>
-                {link.shortUrl ? (
-                  <button type="button" onClick={() => copyShortLink(link.shortUrl)}>
-                    Copy
+                <div className="action-row action-row--stacked">
+                  {link.shortUrl ? (
+                    <button type="button" onClick={() => copyShortLink(link.shortUrl)}>
+                      Copy
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="button-secondary"
+                    onClick={() => handleDelete(link.code)}
+                    disabled={deletingCode === link.code}
+                  >
+                    {deletingCode === link.code ? "Deleting..." : "Delete"}
                   </button>
-                ) : null}
+                </div>
               </li>
             ))}
           </ul>

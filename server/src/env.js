@@ -20,6 +20,11 @@ export function loadEnv() {
     return;
   }
 
+  if (process.env.VERCEL || process.env.VERCEL_URL) {
+    envLoaded = true;
+    return;
+  }
+
   for (const envPath of candidateEnvPaths) {
     if (existsSync(envPath)) {
       dotenv.config({ path: envPath, override: false });

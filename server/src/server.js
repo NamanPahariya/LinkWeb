@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
@@ -9,10 +11,14 @@ import { addLink, deleteLinkByCode, findLinkByCode, getRecentLinks } from "./sto
 const CODE_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const CODE_LENGTH = 7;
 const MAX_CODE_ATTEMPTS = 10;
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const webDistDir = resolve(__dirname, "..", "..", "web", "dist");
 
 export function createApp() {
   const app = express();
 
+  app.set("trust proxy", true);
   app.use(cors());
   app.use(express.json());
 
@@ -65,6 +71,14 @@ export function createApp() {
 
     return res.redirect(302, link.originalUrl);
   }));
+
+  if (existsSync(webDistDir)) {
+    app.use(express.static(webDistDir));
+
+    app.get("/", (req, res) => {
+      res.sendFile(resolve(webDistDir, "index.html"));
+    });
+  }
 
   app.use((req, res) => {
     res.status(404).json({ error: "Not found" });
@@ -130,7 +144,22 @@ function generateCode() {
 }
 
 function getBaseUrl(req) {
-  return process.env.BASE_URL || `${req.protocol}://${req.get("host")}`;
+  const forwardedHost = req.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const forwardedProto = req.get("x-forwarded-proto")?.split(",")[0]?.trim();
+
+  if (forwardedHost) {
+    return `${forwardedProto || "https"}://${forwardedHost}`;
+  }
+
+  if (process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`;
+  }
+
+  if (process.env.BASE_URL) {
+    return process.env.BASE_URL;
+  }
+
+  return `${req.protocol}://${req.get("host")}`;
 }
 
 function asyncHandler(handler) {
